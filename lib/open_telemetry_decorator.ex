@@ -43,8 +43,9 @@ defmodule OpenTelemetryDecorator do
 
   `@decorate span()` is `with_span` with the span named after the function: `MyApp.Worker.do_work/2`.
 
-  A function called outside any span, such as in a `Task` started from a traced process, joins the
-  trace of the nearest process in its `$callers` that has one.
+  A function called in a `Task` joins the trace its process inherits from its `$callers`, which our
+  opentelemetry_api fork does at the process's first context read or write. A `Task` whose caller
+  has exited by then starts a new trace.
   """
   def span(body, context), do: with_span(SpanName.from_context(context), [], body, context)
 
@@ -91,7 +92,6 @@ defmodule OpenTelemetryDecorator do
       |> Map.take(dynamic_links)
       |> Map.values()
 
-    callers_token = attach_callers_ctx()
     parent_span = O11y.start_span(span_name, links: links)
     new_span = Tracer.current_span_ctx()
 
@@ -110,26 +110,11 @@ defmodule OpenTelemetryDecorator do
       input_params: input_params,
       include: include,
       prefix: prefix,
-      parent_span: parent_span,
-      callers_token: callers_token
+      parent_span: parent_span
     }
   end
 
-  def finish(%{parent_span: parent_span, callers_token: callers_token}) do
-    O11y.end_span(parent_span)
-    if callers_token, do: OpenTelemetry.Ctx.detach(callers_token)
-  end
-
-  defp attach_callers_ctx do
-    with :undefined <- Tracer.current_span_ctx(),
-         callers when callers != [] <- Process.get(:"$callers", []),
-         ctx when ctx != :undefined <-
-           OpentelemetryProcessPropagator.fetch_parent_ctx(length(callers), :"$callers") do
-      OpenTelemetry.Ctx.attach(ctx)
-    else
-      _ -> nil
-    end
-  end
+  def finish(%{parent_span: parent_span}), do: O11y.end_span(parent_span)
 
   def done(result, binding, %{
         new_span: new_span,

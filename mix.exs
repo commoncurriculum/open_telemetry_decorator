@@ -43,9 +43,12 @@ defmodule OpenTelemetryDecorator.MixProject do
       {:ex_doc, "~> 0.31", only: :dev, runtime: false},
       {:excoveralls, "~> 0.18.0", only: :test, runtime: false},
       {:opentelemetry_exporter, "~> 1.8", only: :test},
-      {:opentelemetry_api, "~> 1.4"},
+      {:opentelemetry_api,
+       github: "commoncurriculum/opentelemetry-erlang",
+       ref: "262e5b0963c292ccbead739a17edc702f8e3fd0b",
+       sparse: "apps/opentelemetry_api",
+       override: true},
       {:opentelemetry, "~> 1.5", only: :test, runtime: false},
-      {:opentelemetry_process_propagator, "~> 0.3"},
       {:o11y, github: "commoncurriculum/o11y", ref: "e165b44885aab42c69969210f0e1f296d1cc5145"}
     ]
   end
