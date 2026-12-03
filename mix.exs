@@ -45,7 +45,7 @@ defmodule OpenTelemetryDecorator.MixProject do
       {:opentelemetry_exporter, "~> 1.8", only: :test},
       {:opentelemetry_api,
        github: "commoncurriculum/opentelemetry-erlang",
-       ref: "262e5b0963c292ccbead739a17edc702f8e3fd0b",
+       ref: "7388ff836770a0e53f084d3b4ff09ba707317883",
        sparse: "apps/opentelemetry_api",
        override: true},
       {:opentelemetry, "~> 1.5", only: :test, runtime: false},

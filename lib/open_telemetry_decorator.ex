@@ -41,11 +41,8 @@ defmodule OpenTelemetryDecorator do
   end
   ```
 
-  `@decorate span()` is `with_span` with the span named after the function: `MyApp.Worker.do_work/2`.
-
-  A function called in a `Task` joins the trace its process inherits from its `$callers`, which our
-  opentelemetry_api fork does at the process's first context read or write. A `Task` whose caller
-  has exited by then starts a new trace.
+  `@decorate span()` is `with_span` with the span named after the function, without arity:
+  `MyApp.Worker.do_work`.
   """
   def span(body, context), do: with_span(SpanName.from_context(context), [], body, context)
 
