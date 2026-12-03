@@ -53,6 +53,10 @@ defmodule MyApp.Worker do
 end
 ```
 
+### Tasks
+
+The decorator doesn't read `$callers`. A decorated function in a `Task` joins its caller's trace only when `opentelemetry_api` gives the task's process its nearest `$callers` context at the process's first context read or write, stopping at a caller that is dead or remote. With such an API, the task keeps that context for its whole life, and a `Task` whose caller has exited before its first context read starts a new trace.
+
 ### Span Attributes
 
 The `with_span` decorator allows you to specify an `include` option which gives you more flexibility with what you can include in the span attributes. Omitting the `include` option with `with_span` means no attributes will be added to the span by the decorator.

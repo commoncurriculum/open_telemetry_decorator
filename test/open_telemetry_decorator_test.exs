@@ -441,12 +441,15 @@ defmodule OpenTelemetryDecoratorTest do
 
     test "a Task's span joins the trace of the process that started it" do
       Tracer.with_span "caller" do
-        Task.async(fn ->
-          Example.step(1)
-          Tracer.current_span_ctx()
-        end)
-        |> Task.await()
-        |> then(&assert(&1 == :undefined))
+        caller_span_ctx = Tracer.current_span_ctx()
+
+        task =
+          Task.async(fn ->
+            Example.step(1)
+            Tracer.current_span_ctx()
+          end)
+
+        assert Task.await(task) == caller_span_ctx
       end
 
       step_span = assert_span("Example.step")
@@ -457,10 +460,41 @@ defmodule OpenTelemetryDecoratorTest do
     end
 
     test "a Task whose callers have no trace starts a new one" do
-      Task.async(fn -> Example.step(1) end) |> Task.await()
+      Task.await(Task.async(fn -> Example.step(1) end))
 
       step_span = assert_span("Example.step")
       assert step_span.parent_span_id == :undefined
+    end
+
+    test "a Task whose caller has exited starts a new trace, not its grandparent's" do
+      test_pid = self()
+
+      Tracer.with_span "grandparent" do
+        caller =
+          Task.async(fn ->
+            {:ok, task} =
+              Task.start(fn ->
+                receive do
+                  :go -> send(test_pid, {:stepped, Example.step(1)})
+                end
+              end)
+
+            task
+          end)
+
+        caller_ref = Process.monitor(caller.pid)
+        task = Task.await(caller)
+        assert_receive {:DOWN, ^caller_ref, :process, _, _}
+
+        send(task, :go)
+        assert_receive {:stepped, {:ok, 1}}
+      end
+
+      step_span = assert_span("Example.step")
+      grandparent_span = assert_span("grandparent")
+
+      assert step_span.parent_span_id == :undefined
+      assert step_span.trace_id != grandparent_span.trace_id
     end
   end
 end

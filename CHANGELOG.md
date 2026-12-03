@@ -4,7 +4,10 @@
 
 - Depends on the commoncurriculum/o11y fork, which allows Decimal 3
 
-- A decorated function called outside any span, such as in a `Task`, joins the trace of the nearest process in its `$callers` that has one
+- The decorator no longer walks `$callers` itself and no longer depends on `opentelemetry_process_propagator`
+- A decorated function in a `Task` joins its caller's trace only with an `opentelemetry_api` that gives a process its nearest `$callers` context at its first context read or write, never past a dead or remote caller, such as the commoncurriculum/opentelemetry-erlang fork the tests run against
+- A `Task` now keeps its caller's context for its whole life, not only during the decorated call
+- A `Task` whose caller has exited before its first context read starts a new trace
 - `@decorate span()` decorates a function with a span named after it, without arity (`MyApp.Worker.do_work`), the form OpenTelemetry uses for `code.function.name`
 - A failed span gets `error.type`: the exception module when the function raises, `_OTHER` when it throws or exits abnormally
 
